@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nixie Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+    header {
+      background: #020b2d;
+      color: #fff;
+      text-align: center;
+      padding: 18px 16px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .grid {
+      max-width: 1080px;
+      margin: 24px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 20px 24px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: center;
+      font-size: 17px;
+      color: #0f172a;
+    }
+    .stat {
+      text-align: center;
+      padding: 9px 0;
+      font-size: 16px;
+    }
+    .val {
+      color: #0f766e;
+      font-weight: 600;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .row label {
+      flex: 0 0 145px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    select {
+      flex: 1 1 auto;
+      min-width: 225px;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      color: #0f172a;
+      font-size: 14px;
+    }
+    .time-group {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .time-group select {
+      flex: 0 0 72px;
+      min-width: 72px;
+      text-align: center;
+    }
+    .colon {
+      font-weight: 700;
+      color: #475569;
+    }
+    .btn-set {
+      margin-left: auto;
+      height: 36px;
+      padding: 0 16px;
+      border: 1px solid #1e3a8a;
+      border-radius: 6px;
+      background: #1e3a8a;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-set:hover {
+      background: #1d4ed8;
+    }
+    .btn-set:active {
+      transform: translateY(1px);
+    }
+  </style>
+</head>
+<body>
+  <header id="title">Nixie Dashboard</header>
+
+  <main class="grid">
+    <section class="card">
+      <h2>Klok &amp; Systeem</h2>
+      <div class="stat">Tijd: <span class="val" id="time">--:--:--</span></div>
+      <div class="stat">ESP01 Ver: <span class="val" id="espver">--</span></div>
+      <div class="stat">Nixie Ver: <span class="val" id="ver">--</span></div>
+      <div class="stat">Free RAM: <span class="val" id="ram">--</span> Bytes</div>
+    </section>
+
+    <section class="card">
+      <h2>Sensoren</h2>
+      <div class="stat">Luchtdruk (BMP180): <span class="val" id="p">--</span> mbar</div>
+      <div class="stat">Temp (BMP180): <span class="val" id="tbmp">--</span> &deg;C</div>
+      <div class="stat">Temp (DHT22): <span class="val" id="tdht">--</span> &deg;C</div>
+      <div class="stat">Luchtvochtigheid: <span class="val" id="h">--</span> %</div>
+      <div class="stat">Dauwpunt: <span class="val" id="dew">--</span> &deg;C</div>
+    </section>
+
+    <section class="card">
+      <h2>Blanking &amp; Effecten</h2>
+      <div class="row">
+        <label for="bstart-h">Blanking Start:</label>
+        <div class="time-group">
+          <select id="bstart-h"></select>
+          <span class="colon">:</span>
+          <select id="bstart-m"></select>
+          <button type="button" class="btn-set" onclick="setBlank('d4', 'bstart')">Opslaan</button>
+        </div>
+      </div>
+      <div class="row">
+        <label for="bend-h">Blanking Eind:</label>
+        <div class="time-group">
+          <select id="bend-h"></select>
+          <span class="colon">:</span>
+          <select id="bend-m"></select>
+          <button type="button" class="btn-set" onclick="setBlank('d5', 'bend')">Opslaan</button>
+        </div>
+      </div>
+      <div class="row">
+        <label for="rgb">RGB Modus:</label>
+        <select id="rgb" onchange="sendCmd('m' + this.value)">
+          <option value="0">0 - Uit (OFF)</option>
+          <option value="1">1 - Random</option>
+          <option value="2">2 - Dynamic</option>
+          <option value="3">3 - Fixed</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="wheel">Wheel Effect:</label>
+        <select id="wheel" onchange="sendCmd('w' + this.value)">
+          <option value="0">0 - Uit (alleen anti-poisoning))</option>
+          <option value="1">1 - Elke minuut + anti-poisoning</option>
+          <option value="2">2 - Elke verandering in sec / min / uur</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Kleuren &amp; Weergave</h2>
+      <div id="colors"></div>
+    </section>
+  </main>
+
+  <script>
+    const colorLabels = [
+      "Tijd weergave:",
+      "Datum & Jaar:",
+      "Temperatuur:",
+      "Luchtvochtigheid:",
+      "Dauwpunt:",
+      "Luchtdruk:",
+      "Seconden rollover:"
+    ];
+    const colorOptions = [
+      "0 - Uit (Off)",
+      "1 - Rood (Red)",
+      "2 - Groen (Green)",
+      "3 - Geel (Yellow)",
+      "4 - Blauw (Blue)",
+      "5 - Magenta",
+      "6 - Cyaan (Cyan)",
+      "7 - Wit (White)",
+      "8 - Niet tonen (Hide)"
+    ];
+
+    function fillNumSelect(id, max) {
+      const sel = document.getElementById(id);
+      for (let i = 0; i <= max; i++) {
+        const s = String(i).padStart(2, "0");
+        sel.add(new Option(s, s));
+      }
+    }
+
+    fillNumSelect("bstart-h", 23);
+    fillNumSelect("bstart-m", 59);
+    fillNumSelect("bend-h", 23);
+    fillNumSelect("bend-m", 59);
+
+    const colorsBox = document.getElementById("colors");
+    colorLabels.forEach((lbl, idx) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      const label = document.createElement("label");
+      label.htmlFor = "col-" + idx;
+      label.textContent = lbl;
+      const sel = document.createElement("select");
+      sel.id = "col-" + idx;
+      colorOptions.forEach((txt, cVal) => sel.add(new Option(txt, String(cVal))));
+      sel.addEventListener("change", () => sendCmd("c" + idx + " " + sel.value));
+      row.appendChild(label);
+      row.appendChild(sel);
+      colorsBox.appendChild(row);
+    });
+
+    function sendCmd(cmd) {
+      fetch("/cmd?c=" + encodeURIComponent(cmd)).catch(() => {});
+    }
+
+    function setBlank(cmd, prefix) {
+      const h = document.getElementById(prefix + "-h").value;
+      const m = document.getElementById(prefix + "-m").value;
+      sendCmd(cmd + " " + h + ":" + m);
+    }
+
+    function applyTime(prefix, hhmm) {
+      if (!hhmm || !hhmm.includes(":")) return;
+      const [h, m] = hhmm.split(":");
+      const sh = document.getElementById(prefix + "-h");
+      const sm = document.getElementById(prefix + "-m");
+      if (document.activeElement !== sh) sh.value = h.padStart(2, "0");
+      if (document.activeElement !== sm) sm.value = m.padStart(2, "0");
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch("/data.json");
+        if (!res.ok) return;
+        const d = await res.json();
+        document.getElementById("title").textContent = d.NAME + " Dashboard";
+        document.getElementById("time").textContent = d.TIME;
+        document.getElementById("espver").textContent = d.ESPVER;
+        document.getElementById("ver").textContent = d.VER;
+        document.getElementById("ram").textContent = d.RAM;
+        document.getElementById("p").textContent = d.P;
+        document.getElementById("tbmp").textContent = d.TBMP;
+        document.getElementById("tdht").textContent = d.TDHT;
+        document.getElementById("h").textContent = d.H;
+        document.getElementById("dew").textContent = d.DEW;
+        applyTime("bstart", d.BSTART);
+        applyTime("bend", d.BEND);
+        const rgb = document.getElementById("rgb");
+        if (document.activeElement !== rgb) rgb.value = String(d.RGB);
+        const wheel = document.getElementById("wheel");
+        if (document.activeElement !== wheel) wheel.value = String(d.WHEEL);
+        if (Array.isArray(d.COL)) {
+          d.COL.forEach((v, idx) => {
+            const el = document.getElementById("col-" + idx);
+            if (el && document.activeElement !== el) el.value = String(v);
+          });
+        }
+      } catch (_) {}
+    }
+
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>
