@@ -61,6 +61,8 @@ String   NixieVer = "--"; // Nixie controller version
 
 // Nixie Sensor & Status variables
 String nixieTime   = "--:--:--";
+bool   nixieDst      = false;
+bool   nixieBlanking = false;
 float  bmpPressure = 0.0;
 float  bmpTemp     = 0.0;
 float  dhtHumidity = 0.0;
@@ -420,6 +422,16 @@ uint8_t execute_single_command(char *s)
       tbuf[8] = '\0';
       nixieTime = tbuf;
     }
+    char *pDst = strstr(ds, "dst:");
+    if (pDst != NULL)
+    {
+      nixieDst = (atoi(pDst + 4) == 1);
+    }
+    char *pBlank = strstr(ds, "blanking:");
+    if (pBlank != NULL)
+    {
+      nixieBlanking = (atoi(pBlank + 9) == 1);
+    }
     return 0;
   }
 
@@ -675,12 +687,13 @@ void normalWebPages(void)
   {
     char json[384];
     snprintf(json, sizeof(json),
-      "{\"NAME\":\"%s\",\"TIME\":\"%s\",\"P\":\"%.1f\",\"TBMP\":\"%.1f\","
+      "{\"NAME\":\"%s\",\"TIME\":\"%s\",\"DST\":%d,\"BLANK\":%d,\"P\":\"%.1f\",\"TBMP\":\"%.1f\","
       "\"H\":\"%.1f\",\"TDHT\":\"%.1f\",\"DEW\":\"%.1f\","
       "\"BSTART\":\"%s\",\"BEND\":\"%s\",\"RGB\":%d,\"WHEEL\":%d,"
       "\"COL\":[%d,%d,%d,%d,%d,%d,%d],"
       "\"RAM\":\"%u\",\"ESPVER\":\"%s\",\"VER\":\"%s\"}",
-      hostname.c_str(), nixieTime.c_str(), bmpPressure, bmpTemp,
+      hostname.c_str(), nixieTime.c_str(), nixieDst ? 1 : 0, nixieBlanking ? 1 : 0,
+      bmpPressure, bmpTemp,
       dhtHumidity, dhtTemp, dhtDewpoint,
       blankStart.c_str(), blankEnd.c_str(), rgbMode, wheelEffect,
       colors[0], colors[1], colors[2], colors[3], colors[4], colors[5], colors[6],

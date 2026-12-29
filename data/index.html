@@ -54,7 +54,7 @@
     .row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 12px;
       margin-bottom: 12px;
     }
@@ -64,8 +64,9 @@
       white-space: nowrap;
     }
     select {
-      flex: 1 1 auto;
-      min-width: 225px;
+      flex: 0 1 auto;
+      width: auto;
+      max-width: 100%;
       height: 36px;
       padding: 0 10px;
       border: 1px solid #cbd5e1;
@@ -74,6 +75,9 @@
       color: #0f172a;
       font-size: 14px;
     }
+    #rgb { width: 140px; }
+    #wheel { width: 295px; }
+    #colors select { width: 175px; }
     .time-group {
       flex: 1 1 auto;
       display: flex;
@@ -82,7 +86,7 @@
     }
     .time-group select {
       flex: 0 0 72px;
-      min-width: 72px;
+      width: 72px;
       text-align: center;
     }
     .colon {
@@ -116,17 +120,20 @@
   <main class="grid">
     <section class="card">
       <h2>Klok &amp; Systeem</h2>
-      <div class="stat">Tijd: <span class="val" id="time">--:--:--</span></div>
+      <div class="stat"><span id="dstLabel">Wintertijd:</span> <span class="val" id="time">--:--:--</span></div>
       <div class="stat">ESP01 Ver: <span class="val" id="espver">--</span></div>
       <div class="stat">Nixie Ver: <span class="val" id="ver">--</span></div>
       <div class="stat">Free RAM: <span class="val" id="ram">--</span> Bytes</div>
+      <div class="stat">
+        <button type="button" class="btn-set" style="margin-left: 0;" onclick="sendCmd('s3')">Test Nixies</button>
+      </div>
     </section>
 
     <section class="card">
       <h2>Sensoren</h2>
-      <div class="stat">Luchtdruk (BMP180): <span class="val" id="p">--</span> mbar</div>
-      <div class="stat">Temp (BMP180): <span class="val" id="tbmp">--</span> &deg;C</div>
-      <div class="stat">Temp (DHT22): <span class="val" id="tdht">--</span> &deg;C</div>
+      <div class="stat">Luchtdruk: <span class="val" id="p">--</span> mbar</div>
+      <div class="stat">Temperatuur: <span class="val" id="tbmp">--</span> &deg;C</div>
+      <div class="stat" id="row-tdht">temp. DHT22: <span class="val" id="tdht">--</span> &deg;C</div>
       <div class="stat">Luchtvochtigheid: <span class="val" id="h">--</span> %</div>
       <div class="stat">Dauwpunt: <span class="val" id="dew">--</span> &deg;C</div>
     </section>
@@ -152,6 +159,10 @@
         </div>
       </div>
       <div class="row">
+        <label>Blanking actief:</label>
+        <span class="val" id="blankActive">Nee</span>
+      </div>
+      <div class="row">
         <label for="rgb">RGB Modus:</label>
         <select id="rgb" onchange="sendCmd('m' + this.value)">
           <option value="0">0 - Uit (OFF)</option>
@@ -163,7 +174,7 @@
       <div class="row">
         <label for="wheel">Wheel Effect:</label>
         <select id="wheel" onchange="sendCmd('w' + this.value)">
-          <option value="0">0 - Uit (alleen anti-poisoning))</option>
+          <option value="0">0 - Uit (alleen anti-poisoning)</option>
           <option value="1">1 - Elke minuut + anti-poisoning</option>
           <option value="2">2 - Elke verandering in sec / min / uur</option>
         </select>
@@ -186,7 +197,8 @@
       "Luchtdruk:",
       "Seconden rollover:"
     ];
-    const colorOptions = [
+
+   const colorOptions = [
       "0 - Uit (Off)",
       "1 - Rood (Red)",
       "2 - Groen (Green)",
@@ -252,13 +264,25 @@
         if (!res.ok) return;
         const d = await res.json();
         document.getElementById("title").textContent = d.NAME + " Dashboard";
+        document.getElementById("dstLabel").textContent = (d.DST === 1) ? "Zomertijd:" : "Wintertijd:";
         document.getElementById("time").textContent = d.TIME;
+        document.getElementById("blankActive").textContent = (d.BLANK === 1) ? "Ja" : "Nee";
         document.getElementById("espver").textContent = d.ESPVER;
         document.getElementById("ver").textContent = d.VER;
         document.getElementById("ram").textContent = d.RAM;
         document.getElementById("p").textContent = d.P;
         document.getElementById("tbmp").textContent = d.TBMP;
-        document.getElementById("tdht").textContent = d.TDHT;
+        const verStr = String(d.VER || "");
+        const rowTdht = document.getElementById("row-tdht");
+        if (verStr.includes("New HW")) {
+          rowTdht.style.display = "none";
+        } else if (verStr.includes("Old HW")) {
+          rowTdht.style.display = "";
+          document.getElementById("tdht").textContent = d.TDHT;
+        } else {
+          rowTdht.style.display = "";
+          document.getElementById("tdht").textContent = d.TDHT;
+        }
         document.getElementById("h").textContent = d.H;
         document.getElementById("dew").textContent = d.DEW;
         applyTime("bstart", d.BSTART);
@@ -280,4 +304,4 @@
     setInterval(refresh, 5000);
   </script>
 </body>
-</html>
+</html>    

@@ -7,7 +7,7 @@
 #include <AsyncMqttClient.h>
 #include <LittleFS.h>
 
-#define VERSION       "esp8266-Nixie-V0.10"
+#define VERSION       "esp8266-Nixie-V0.11"
 
 #define BUFLEN          (200) /* Buffer length for UART input buffer */
 #define MAXPARAMS        (19) /* Number of parameters in PAR menu */
